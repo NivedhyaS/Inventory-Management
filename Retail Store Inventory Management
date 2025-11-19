@@ -1,0 +1,216 @@
+import os
+
+class Item:
+    def __init__(self,item_id,name,category,price,quantity):
+        self.item_id=item_id
+        self.name=name
+        self.category=category
+        self.price=price
+        self.quantity=quantity
+        
+    def display(self):
+        print(f"{self.item_id:<5} {self.name:<15} {self.category:<12} ₹{self.price:<8} {self.quantity:<5}")
+        
+    def update_stock(self,qty):
+        self.quantity += qty
+        
+inventory=[]
+sales_histroy=[]
+
+inventory_file="inventory.txt"
+sales_file= "sales.txt"
+
+#File handling functiom
+
+def load_inventory():
+    if os.path.exists(inventory_file):
+        with open(inventory_file,"r") as f:
+            next(f) #skip header
+            for line in f :
+                data=line.strip().split(",")
+                if len(data)== 5:
+                    item_id,name,category,price,quantity=data
+                    inventory.append(Item(int(item_id),name,category,float(price),int(quantity)))
+                    
+                    
+def save_inventory():
+    with open(inventory_file,"w") as f:
+        f.write("ItemID,Name,Category,Price,Quantity\n")
+        for item in inventory:
+            f.write(f"{item.item_id},{item.name},{item.categpory},{item.price},{item.quantity}\n")
+            
+            
+            
+def load_sales():
+    if os.path.exists(sales_file):
+        with open(sales_file,"r") as f:
+            next(f)#skip header
+            for line in f:
+                item_id,category,qty,total=line.strip().split(",")
+                sales_histroy.append((int(item_id),category,int(qty),float(total)))
+                    
+def save_sales(item_id,category,qty,total):
+    sales_histroy.append((item_id,category,qty,total))
+    #if file does not exist,add header
+    if not os.path.exists(sales_file):
+        with open (sales_file,"w") as f:
+            f.write("ItemID,Category,Quantity,Total\n")
+
+    
+    with open(sales_file,"a") as f :
+        f.write(f"{item_id},{category},{qty},{total}\n")
+        
+        
+#INVENTORY FUNCTIONS
+
+
+
+def add_item():
+    item_id=int(input("Enter Item ID:"))
+    name=input("Enter item name:")
+    category=input("Enter category:")
+    price=float(input("Enter price:"))
+    quantity = int(input("Enter quantity:"))
+    inventory.append(Item(item_id,name,category,price,quantity))
+    save_inventory()
+    print(f"Item '{name}' added successfully \n")
+    
+def remove_item():
+    item_id=int(input("Enter item ID to remove:"))
+    for item in inventory:
+        if item.item_id==item.id:
+            inventory.remove(item)
+            save_inventory()
+            print(f"Item '{item.name}' removed successfully! \n ")
+            return
+        
+    print("Item not found!\n")
+    
+def update_stock():
+    item_id=int(input("Enter item to update stock :"))
+    qty=int(input("Enter quantity to add/remove (use negative to remove):"))
+    for item in inventory:
+        if item.item_id==item_id:
+            item.update_stock(qty)
+            save_inventory()
+            print(f"Stock updated successfuly.New quantity :{item.quantity}\n")
+            return 
+    print("Item not found!\n")
+    
+    
+    
+
+def display_inventory():
+    if not inventory:
+        print("Inventory is empty !\n")
+        return 
+    print(f"{'ID':<5} {'Name':<15} {'Category ':<12} {'Price':<8} {'Qty':<5}")
+    print("-"*50)
+    for item in inventory:
+        item.display()
+    print()
+
+
+def low_stock_alert(threshold=5):
+    print(f"Items with quantity less than {threshold}:")
+    print(f"{'ID':<5} {'Name':<15} {'Category':<12} {'Price':<8} {'Qty':<5}")
+    print("-"*50)
+    for item in inventory:
+        if item.quantity<threshold:
+            item.display()       
+    print()
+    
+def process_sale():
+    total_bill=0
+    purchased_items=[]
+    while  True:
+        item_id=int(input("Enter item id to purchase 0 to finish:"))
+        if item_id==0:
+            break
+        quantity=int(input("Enter quantity:"))
+        for item in inventory:
+            if item.item_id==item_id:
+                if item.quantity>=quantity:
+                    purchased_item.append((item,quantity))
+                    print(f"Added {quantity} x {item.name} to cart .\n")
+                
+                else:
+                    print(f"Insufficient stock for {ite.name}.Available:{item.quantity}\n")
+                    break
+            else:
+                print("Item not found")
+                
+        #calculate total and save sales
+        for item,qty in purchased_items:
+            subtotal=item.price*qty
+            if  item.category.lower()=="electronics" and qty>2:
+                subtotal*=0.95
+            total_bill+=subtotal
+            save_sales(item.item_id,item.category,qty,subtotal)
+        if total_bill>5000:
+            total_bill*=0.9
+        save_inventory()
+        print(f"\n Total bill:₹{total_bill:2f}\n")
+    
+def sales_report():
+    if not sales_histroy:
+        print("No sales yet!")
+        return
+    
+    print("=====SALES REPORT=====")
+    total_revenue = 0
+    category_sales={}
+    
+    for item_id,category,qty,total in sales_history:
+        total_revenue+= total
+        if category in category_sales:
+            category_sales[category]["qty"] +=qty
+            category_sales[category]["revenue"] += total
+        else:
+            category_sales[category]={"qty" :qty, "revenue": total}
+                                      
+    print(f"Total Revenue :₹(total_revenue:2f) \n")
+    print(f"{'Category ':<15}{'Qty Sold':<10} {'Revenue':<10}")
+    print("-"*40)
+    for cat,data in category_sales.items():
+        print(f"{cat:<15} {data['qty']:<10}  ₹{data['revenue']:<10.2f}")
+    print()
+                                      
+                                      
+def main_menu():
+    load_inventory()
+    load_sales() 
+    while True:
+        print("=========SHOPPER'S PARADISE INVENTORY SYSTEM ========")
+        print("1.ADD ITEM")
+        print("2.REMOVE ITEM")          
+        print("3.UPDATE STOCK")
+        print("4.DISPLAY INVENTORY")                      
+        print("5.LOW STOCK ALERT")                      
+        print("6.PROCESS SALE")                      
+        print("7.SALE REPORT")                     
+        print("0.EXIT")                      
+        choice=input("Enter your choice:")
+        print()
+                                      
+        if choice=="1":
+             add_item()
+        elif choice =="2":
+            remove_item()
+        elif choice =="3":
+            update_stock()
+        elif choice =="4":
+            display_inventory()
+        elif choice =="5":
+            low_stock_alert()
+        elif choice =="6":
+            process_sale()
+        elif choice =="7":
+            sales_report()
+        elif choice=="0":
+            print("Exiting the system.Goodbye!")             
+            break
+        else:
+            print("Invalid choice.Try again!\n")                 
+                                      
+main_menu()     
